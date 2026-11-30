@@ -135,7 +135,7 @@ func _show_hole_tutorial() -> void:
 		{
 			"target": hole_selection_panel,
 			"title": "Choose one hole",
-			"body": "Pick any opening in the ice. The choice is final for this run.",
+			"body": "Pick any opening in the ice. You get one cast in this room.",
 		},
 	])
 
@@ -175,7 +175,7 @@ func _show_hole_selection() -> void:
 		button.queue_redraw()
 
 	if choice_made:
-		hole_status_label.text = "You already chose a fishing hole this run."
+		hole_status_label.text = "You already chose a fishing hole in this room."
 		result_label.text = "The fishing trip is complete."
 		loot_label.text = "Only one of the three holes may be chosen."
 		result_panel.show()

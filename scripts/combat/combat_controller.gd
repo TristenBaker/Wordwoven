@@ -46,7 +46,7 @@ var backgrounds: Array[Texture2D] = [
 	preload("res://art/backgrounds/tundra.png"),
 	preload("res://art/backgrounds/volcano.png")
 ]
-var endless_biome_backgrounds: Array[Texture2D] = [
+var tundra_backgrounds: Array[Texture2D] = [
 	preload("res://art/backgrounds/Tundra Biome/T1.png"),
 	preload("res://art/backgrounds/Tundra Biome/T2.png"),
 	preload("res://art/backgrounds/Tundra Biome/T3.png"),
@@ -320,15 +320,16 @@ func _randomize_background() -> void:
 	if RunState.is_endless():
 		var endless_pool: Array[Texture2D] = []
 		endless_pool.append_array(backgrounds)
-		endless_pool.append_array(endless_biome_backgrounds)
+		endless_pool.append_array(tundra_backgrounds)
 		background.texture = endless_pool.pick_random()
 	else:
 		background.texture = backgrounds.pick_random()
-	if RunState.selected_biome == "tundra":
-		background.texture = load(
-			"res://art/backgrounds/Tundra Biome/T%d.png"
-			% RunState.encounter_index
-		)
+	if RunState.selected_biome == "tundra" and not RunState.is_endless():
+		# Route length is independent of how many backdrop assets exist.
+		# Reuse the available sequence instead of loading nonexistent T7+ files.
+		background.texture = tundra_backgrounds[
+			posmod(RunState.encounter_index - 1, tundra_backgrounds.size())
+		]
 
 func _pick_spawn_data() -> Dictionary:
 	var enemy_id: String = RunState.next_enemy_id
