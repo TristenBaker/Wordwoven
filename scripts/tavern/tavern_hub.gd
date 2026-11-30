@@ -4,6 +4,8 @@ extends Control
 
 const TAVERN_PAGE: String = "res://scenes/tavern/tavern.tscn"
 var panorama: TavernPanorama
+var letter_guest: Node2D
+var letter_guests: Array[Node2D] = []
 
 @onready var tavern_page_button: Button = $TavernPageButton
 @onready var leave_button: Button = $LeaveButton
@@ -61,24 +63,48 @@ func _build_panorama() -> void:
 		var tile := panorama.prop("ABC"[index], Rect2(0.855 + index * 0.028, 0.635, 0.024, 0.037), Color("d5b784"), 28)
 		tile.rotation = -0.15 + index * 0.15
 	panorama.prop("TAVERN\nJOURNAL", Rect2(0.67, 0.32, 0.065, 0.055), Color("312537"), 17)
-	panorama.prop("FORGE", Rect2(0.155, 0.235, 0.105, 0.04), Color("302019"), 23)
-	panorama.add_poi("bartender", "Bartender", Rect2(0.49, 0.14, 0.19, 0.29), left_arrow)
-	panorama.add_poi("dealer", "Letter Dealer", Rect2(0.025, 0.29, 0.19, 0.30), right_arrow)
+	panorama.add_poi("bartender", "Bartender — food and healing", Rect2(0.49, 0.14, 0.19, 0.29), left_arrow, "res://assets/Art/Tavern/bartender.png")
+	panorama.add_poi("dealer", "Letter Dealer — buy letter tiles", Rect2(0.025, 0.29, 0.19, 0.30), right_arrow, "res://assets/Art/Tavern/dealer.png")
 	panorama.add_poi("minigames", "Minigames", Rect2(0.82, 0.59, 0.15, 0.14), minigames_button)
 	panorama.add_poi("leaderboard", "Leaderboard", Rect2(0.805, 0.115, 0.135, 0.20), leaderboard_button)
-	panorama.add_poi("forge", "Forge", Rect2(0.145, 0.23, 0.13, 0.22), forge_button)
+	panorama.add_poi("forge", "Forge — combine letter tiles", Rect2(0.145, 0.23, 0.13, 0.22), forge_button, "res://assets/Art/Tavern/forge.png")
 	panorama.add_poi("journal", "Tavern Journal", Rect2(0.65, 0.305, 0.10, 0.11), tavern_page_button)
 	panorama.blocked = _room_menu_open
-	$Subtitle.text = "Click and drag to look around. Click a marker to turn toward it."
+	_add_letter_guest()
+	$Subtitle.text = "Drag to look around. Visitors: click for a gift, hold for their story."
 	$Subtitle.add_theme_font_size_override("font_size", 16)
 	$Title.add_theme_font_size_override("font_size", 34)
+
+
+func _add_letter_guest() -> void:
+	var roster := RunState.tavern_visitors_for_shop()
+	for index: int in roster.size():
+		var actor := preload("res://scripts/tavern/tavern_letter_guest.gd").new()
+		actor.name = "LetterGuest%d" % (index + 1)
+		actor.visitor = roster[index]
+		actor.archived_guest = roster[index].archived
+		panorama.world.add_child(actor)
+		var x := 760.0 + index * 210.0
+		var y := 780.0 + (index % 2) * 45.0
+		actor.position = Vector2(x, y)
+		actor.setup(roster[index].stats, Rect2(x - 105, y - 40, 210, 90))
+		actor.blocked = _guest_blocked.bind(actor)
+		panorama.register_actor_hotspot(actor.info_button)
+		letter_guests.append(actor)
+	letter_guest = letter_guests[0]
+
+
+func _guest_blocked(actor: Node2D) -> bool:
+	return _room_menu_open() or panorama._held_button == actor.info_button
 
 
 func _room_menu_open() -> bool:
 	return minigames_popup.visible or get_node_or_null("LeaderboardOverlay") != null \
 		or get_node_or_null("TavernShopOverlay") != null \
 		or $EquipmentOverlay/EquipmentPanel.visible \
-		or get_tree().get_first_node_in_group("letter_inspector") != null
+		or get_tree().get_first_node_in_group("letter_inspector") != null \
+		or get_tree().get_first_node_in_group("run_archive_overlay") != null \
+		or get_tree().get_first_node_in_group("tavern_visitor_info") != null
 
 
 func _input(event: InputEvent) -> void:
