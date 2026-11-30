@@ -60,42 +60,37 @@ func _draw_battle_history() -> void:
 		var anchor: Vector2 = CharacterScars.ANCHORS[mark.site]
 		if custom and int(mark.site) < 3:
 			anchor.y *= 0.7
+		elif not custom:
+			anchor = (Vector2(CharacterFeatures.face_landmarks(stats)[4 + int(mark.site)]) + Vector2(0.5, 0.5)) * 4.0
 		CharacterScars.draw_mark(self, mark, origin + anchor * unit, minf(unit.x, unit.y))
 
 
 func _draw_expression(origin: Vector2, unit: Vector2, severity: int) -> void:
-	var kind := CharacterFeatures.archetype(stats.element)
-	var selected := CharacterFeatures.choices(stats)
-	var image := CharacterFeatures.combination(kind, selected.x, selected.y).get_image()
-	# The modular heads share facial landmarks. Cover the original smile with
-	# a local skin sample (or beard sample), then draw the new mouth and brows.
-	var mouth_y := 89.0 if kind != 2 else 92.0
-	var sample := Vector2i(118, 85)
-	var bearded := kind == 0 and selected.y == 2
-	var skin := image.get_pixelv(sample)
+	var landmarks := CharacterFeatures.face_landmarks(stats)
+	var image := CharacterFeatures.portrait(stats).get_image()
+	var mouth: Rect2i = landmarks[2]
 	var dark := Color("493237")
-	var mouth_rect := Rect2(origin + Vector2(115, mouth_y - 5) * unit, Vector2(27, 12) * unit)
-	# Preserve the detailed beard shading instead of painting a flat patch
-	# over the moustache. Its authored neutral mouth supports the brow changes.
-	if not bearded:
-		draw_rect(mouth_rect, skin)
-	var mouth := PackedVector2Array()
-	var drop := float(severity - 1) * 1.8
-	for point in [Vector2(119, mouth_y + drop), Vector2(128, mouth_y), Vector2(137, mouth_y + drop)]:
-		mouth.append(origin + point * unit)
-	if not bearded:
-		draw_polyline(mouth, dark, maxf(1.0, unit.x * 2.0))
-	var eye_y := 66.0 if kind == 0 else (70.0 if kind == 1 else 75.0)
-	# Brows descend toward the nose; later stages add heavier upper lids and
-	# tired under-eye shading rather than tinting the entire face darker.
-	for side in [-1.0, 1.0]:
-		var outer := Vector2(128 + side * 27, eye_y - 9)
-		var inner := Vector2(128 + side * 10, eye_y - 7 + severity * 1.8)
-		draw_line(origin + outer * unit, origin + inner * unit, dark, maxf(1.0, unit.x * (2 + severity)))
-		if severity >= 2:
-			var lid := Vector2(128 + side * 19, eye_y - 1)
-			draw_line(origin + (lid + Vector2(-6, 0)) * unit, origin + (lid + Vector2(6, 0)) * unit, dark, maxf(1.0, unit.x * severity))
+	# Work on the same pixel grid as the portrait. Only replace the authored
+	# mouth; never cover the nose, chin outline, or the veteran's beard.
+	if mouth.has_area():
+		var sample: Vector2i = landmarks[3]
+		var skin := image.get_pixelv(sample * 4 + Vector2i(2, 2))
+		_face_pixel_rect(origin, unit, Rect2(mouth), skin)
+		for x in mouth.size.x:
+			var edge := x == 0 or x == mouth.size.x - 1
+			var drop := 1 if severity >= 2 and edge else 0
+			_face_pixel_rect(origin, unit, Rect2(Vector2(mouth.position + Vector2i(x, drop)), Vector2.ONE), dark)
+	# Fit brows to each eye instead of drawing thick lines through the pupils.
+	# Keep the original eye whites, irises and jaw silhouette at every stage.
+	for side in 2:
+		var eye: Vector2i = landmarks[side]
+		for x in 3:
+			var inner := x == (2 if side == 0 else 0)
+			var drop := 1 if severity >= 2 and inner else 0
+			_face_pixel_rect(origin, unit, Rect2(Vector2(eye + Vector2i(x - 1, -2 + drop)), Vector2.ONE), dark)
 		if severity == 3:
-			var tired := Vector2(128 + side * 19, eye_y + 10)
-			draw_line(origin + (tired + Vector2(-5, 0)) * unit, origin + (tired + Vector2(5, 0)) * unit, Color(0.25, 0.16, 0.18, 0.5), maxf(1.0, unit.x * 2))
+			_face_pixel_rect(origin, unit, Rect2(Vector2(eye + Vector2i(-1, 2)), Vector2(2, 1)), Color(0.25, 0.16, 0.18, 0.25))
 
+
+func _face_pixel_rect(origin: Vector2, unit: Vector2, rect: Rect2, color: Color) -> void:
+	draw_rect(Rect2(origin + rect.position * 4.0 * unit, rect.size * 4.0 * unit), color)

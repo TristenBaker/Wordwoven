@@ -44,6 +44,8 @@ const LEVEL_POWER_STEP: float = preload("res://data/balance/tuning.gd").LETTER_S
 ## -1 picks a stable feature from appearance_seed; explicit indices allow authoring.
 @export_range(-1, 2) var body_feature: int = -1
 @export_range(-1, 2) var face_feature: int = -1
+## -1 preserves the original class head; 0/1/2 select warrior/healer/rogue heads.
+@export_range(-1, 2) var head_archetype: int = -1
 @export var accepted_uses: int = 0
 @export var best_word: String = ""
 @export var best_word_damage: float = 0.0

@@ -280,7 +280,9 @@ func _cycle_profile_feature(body: bool) -> void:
 	if body:
 		stats.body_feature = (selected.x + 1) % 3
 	else:
-		stats.face_feature = (selected.y + 1) % 3
+		var next_head := (CharacterFeatures.head_archetype(stats) * 3 + selected.y + 1) % 9
+		stats.head_archetype = next_head / 3
+		stats.face_feature = next_head % 3
 	EventBus.emit_deck_changed()
 	panel.hide()
 	EventBus.emit_debug_toggled(false)

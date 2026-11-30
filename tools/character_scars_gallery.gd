@@ -2,6 +2,12 @@ extends Control
 ## All nine faces, each at zero through three scars. Run with -- --export.
 
 func _ready() -> void:
+	# Preview modular faces independently of the player's saved cosmetic override.
+	PlayerProfile.letter_cosmetics.clear()
+	var body_override := -1
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--body="):
+			body_override = clampi(argument.trim_prefix("--body=").to_int(), 0, 2)
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1024, 2304)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -16,7 +22,7 @@ func _ready() -> void:
 				var stats := LetterStats.create("a")
 				stats.element = [LetterStats.Element.FIRE, LetterStats.Element.WATER, LetterStats.Element.ICE][kind]
 				stats.appearance_seed = 42 + kind * 7 + face * 3
-				stats.body_feature = face
+				stats.body_feature = face if body_override < 0 else body_override
 				stats.face_feature = face
 				stats.accepted_uses = stage * 5
 				var portrait := TextureRect.new()
@@ -46,5 +52,6 @@ func _ready() -> void:
 	if "--export" in OS.get_cmdline_user_args():
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		viewport.get_texture().get_image().save_png("res://.godot/scar_preview.png")
+		var path := "res://.godot/scar_preview.png" if body_override < 0 else "res://.godot/scar_preview_body_%d.png" % body_override
+		viewport.get_texture().get_image().save_png(path)
 		get_tree().quit()

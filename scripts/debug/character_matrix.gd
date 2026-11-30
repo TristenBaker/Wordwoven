@@ -5,6 +5,7 @@ var canvas: Control
 var content: Control
 var zoom_label: Label
 var portraits: Array[TextureRect] = []
+var head_class := -1
 var scar_stage := 0
 var tint := 0
 var gear_level := 1
@@ -23,6 +24,9 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var toolbar := HFlowContainer.new()
 	root.add_child(toolbar)
+	_add_choice(toolbar, "Heads", ["Match body", "Warrior", "Healer", "Rogue"], func(index: int):
+		head_class = index - 1
+		_refresh())
 	_add_choice(toolbar, "Scars", ["0 · Bright", "1 · Watchful", "2 · Stern", "3 · Grim"], func(index: int):
 		scar_stage = index
 		_refresh())
@@ -119,6 +123,7 @@ func _refresh() -> void:
 		stats.element = [LetterStats.Element.FIRE, LetterStats.Element.WATER, LetterStats.Element.ICE][kind]
 		stats.body_feature = (index % 9) / 3
 		stats.face_feature = index % 3
+		stats.head_archetype = head_class
 		stats.appearance_seed = seed_value
 		stats.accepted_uses = scar_stage * 5
 		stats.level = gear_level
