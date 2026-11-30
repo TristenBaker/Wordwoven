@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5woj7g6bs7uu"
-path="res://.godot/imported/Icy Portal.png-f45f676b5e6ececd3e2d4f5f8f59df54.ctex"
+uid="uid://dfwnwg7q5nqs"
+path="res://.godot/imported/rogue_parts_v3.png-5b1e2e45b06aebc68ef8cdf7e0533acc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/Art/Enemies/Tundra Non-Combat Encounters/Icy Portal.png"
-dest_files=["res://.godot/imported/Icy Portal.png-f45f676b5e6ececd3e2d4f5f8f59df54.ctex"]
+source_file="res://art/party/features/rogue_parts_v3.png"
+dest_files=["res://.godot/imported/rogue_parts_v3.png-5b1e2e45b06aebc68ef8cdf7e0533acc.ctex"]
 
 [params]
 

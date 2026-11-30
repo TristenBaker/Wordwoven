@@ -18,7 +18,7 @@ static func transparent_shell_theme() -> Theme:
 	return _tooltip_shell_theme
 
 
-static func create_for(stats: LetterStats) -> LetterTooltip:
+static func create_for(stats: LetterStats, footer: String = "") -> LetterTooltip:
 	var tooltip := LetterTooltip.new()
 	tooltip.add_theme_stylebox_override("panel", tooltip._panel_style())
 	var layout := VBoxContainer.new()
@@ -33,6 +33,8 @@ static func create_for(stats: LetterStats) -> LetterTooltip:
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text.custom_minimum_size = Vector2(330, 0)
 	text.text = tooltip._content_for(stats)
+	if not footer.is_empty():
+		text.text += "\n\n" + footer
 	layout.add_child(text)
 	return tooltip
 
@@ -53,6 +55,8 @@ func _content_for(stats: LetterStats) -> String:
 			color_code, stats.level,
 		],
 		"",
+		stats.history_text(),
+		"Click i or right-click to inspect character",
 		stats.element_detail_text(),
 		"[b]Current contribution:[/b] [color=#%s][b]%.1f %s damage[/b][/color] per use." % [
 			color_code, current_damage, stats.element_name_text(),
