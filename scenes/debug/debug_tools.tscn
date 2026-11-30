@@ -118,7 +118,7 @@ size_flags_horizontal = 3
 tooltip_text = "Open the Tundra map and pick any encounter, regardless of route progress."
 text = "Pick Any Encounter"
 
-[node name="RerollTundraButton" type="Button" parent="Panel/Box"]
+[node name="RerollTundraButton" type="Button" parent="Panel/Scroll/Box"]
 theme = ExtResource("ww_buttons")
 theme_type_variation = &"WordWovenActionButton"
 layout_mode = 2
