@@ -73,18 +73,33 @@ func _draw() -> void:
 
 
 func _draw_connections() -> void:
-	for column: int in range(1, _column_count):
-		for from_node: Dictionary in _nodes_at_column(column):
+	var nodes_by_key: Dictionary = {}
+	for node: Dictionary in _nodes:
+		var route_key: String = String(node.get("route_key", ""))
+		if not route_key.is_empty():
+			nodes_by_key[route_key] = node
+
+	for from_node: Dictionary in _nodes:
+		var next_keys: Array = from_node.get("next_keys", [])
+		if next_keys.is_empty():
+			# Compatibility for older/non-Tundra callers without explicit edges.
+			var column: int = int(from_node.get(
+				"column", from_node.get("stage", 0)
+			))
 			for to_node: Dictionary in _nodes_at_column(column + 1):
-				var next_keys: Array = from_node.get("next_keys", [])
-				if not next_keys.is_empty() and not next_keys.has(
-						String(to_node.get("route_key", ""))
-				):
-					continue
 				_draw_route_line(
-						_node_point(from_node), _node_point(to_node),
-						_connection_color(from_node, to_node), 3.0
+					_node_point(from_node), _node_point(to_node),
+					_connection_color(from_node, to_node), 3.0
 				)
+			continue
+		for next_key: String in next_keys:
+			if not nodes_by_key.has(next_key):
+				continue
+			var to_node: Dictionary = nodes_by_key[next_key]
+			_draw_route_line(
+				_node_point(from_node), _node_point(to_node),
+				_connection_color(from_node, to_node), 3.0
+			)
 
 func _draw_stage_labels() -> void:
 	for column: int in range(1, _column_count + 1):
@@ -221,7 +236,7 @@ func _add_node_content(button: Button, data: Dictionary) -> void:
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.texture = data.get("preview_texture") \
-			if data.has("preview_texture") else _preview_texture(data)
+			if data.has("preview_texture") else enemy_preview_texture(data)
 	button.add_child(preview)
 
 
@@ -328,7 +343,7 @@ func _draw_centered_text(
 	)
 
 
-func _preview_texture(data: Dictionary) -> Texture2D:
+static func enemy_preview_texture(data: Dictionary) -> Texture2D:
 	var frame: Texture2D = _enemy_icon(data)
 	if frame == null:
 		return null
@@ -347,7 +362,7 @@ func _preview_texture(data: Dictionary) -> Texture2D:
 	return trimmed
 
 
-func _enemy_icon(data: Dictionary) -> Texture2D:
+static func _enemy_icon(data: Dictionary) -> Texture2D:
 	var texture_path: String = String(data.get("texture", ""))
 	if texture_path.is_empty():
 		return null

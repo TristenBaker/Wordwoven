@@ -82,6 +82,18 @@ func _run() -> void:
 		await get_tree().process_frame
 		var original_size: Vector2i = get_tree().root.size
 		var panel = combat.get_node("Layout/ActiveModifierPanel")
+		if id == "drowsy":
+			combat._modifier_runtime.retaliations = 1
+			combat._update_modifier_status()
+			check(panel.effect_label.text.count("+25%") == 1 and panel.effect_label.text.contains("Next: AWAKE"), "Drowsy keeps its live phase without repeating the bonus")
+			combat._modifier_runtime.retaliations = 0
+			combat._update_modifier_status()
+		if id == "echo_bound":
+			combat._modifier_runtime.previous_word = "tree"
+			combat._update_modifier_status()
+			check(panel.effect_label.text.count("+25%") == 1 and panel.effect_label.text.contains("start with E"), "Echo-Bound keeps the live link without repeating the bonus")
+			combat._modifier_runtime.previous_word = ""
+			combat._update_modifier_status()
 		for resolution: Vector2i in AppSettings.RESOLUTIONS:
 			get_tree().root.size = resolution
 			await get_tree().process_frame
@@ -126,6 +138,10 @@ func _run() -> void:
 			if id == "long_winded" and turn > 0: check(RunState.player_health == player_before - 2, "short word guard actually reduces retaliation")
 			if id == "frostbite_tax":
 				check(combat.cold.heat == mini(5, (turn + 1) * 2), "actual tax heat")
+				check(panel.effect_label.text == "Freeze every 2 casts; +2 Heat", "Frostbite Tax displays one accurate description")
+				check(combat.heat_meter.help.text.begins_with("+2") and combat.heat_meter.tooltip_text.contains("every 2 casts"), "Heat meter reflects Frostbite Tax")
+				var next_frost: String = "Frost in 2 casts" if turn == 1 else "Frost in 1 cast"
+				check(combat.heat_meter.frost.text == next_frost, "Heat meter reflects the modified frost cadence")
 				check(combat.cold.frozen.size() == (1 if turn == 1 else 0), "actual tax second accepted turn freezes")
 			if id == "chameleon" and turn == 1:
 				check(combat.enemy.tags != original_tags and combat.enemy.tags.size() == 2, "authored tag shift")
@@ -143,14 +159,14 @@ func _run() -> void:
 			var self_deadline: int = Time.get_ticks_msec() + 6000
 			while combat._state != combat.State.WON and Time.get_ticks_msec() < self_deadline:
 				await get_tree().process_frame
-			check(combat._state == combat.State.WON and RunState.gold == before_self_gold + combat.enemy.gold_reward and RunState.player_health == before_self_hp, "self-hit victory rewards once and spares player")
+			check(combat._state == combat.State.WON and RunState.gold == before_self_gold + MODIFIERS.victory_gold(combat.enemy.gold_reward, combat._encounter_modifier) and RunState.player_health == before_self_hp, "self-hit victory rewards once and spares player")
 			combat._on_enemy_died()
-			check(RunState.gold == before_self_gold + combat.enemy.gold_reward, "self-hit duplicate reward prevented")
+			check(RunState.gold == before_self_gold + MODIFIERS.victory_gold(combat.enemy.gold_reward, combat._encounter_modifier), "self-hit duplicate reward prevented")
 			combat.queue_free()
 			await get_tree().process_frame
 			continue
 		var before_gold: int = RunState.gold
-		var reward: int = combat.enemy.gold_reward + (8 if id == "greedy" else 0)
+		var reward: int = MODIFIERS.victory_gold(combat.enemy.gold_reward, combat._encounter_modifier) + (8 if id == "greedy" else 0)
 		combat.enemy.take_damage(999999)
 		check(RunState.gold == before_gold + reward and combat._state == combat.State.WON, id + " victory reward")
 		combat._on_enemy_died()

@@ -10,6 +10,7 @@ const LONG_PRESS_MS: int = 450
 
 signal activated(tile: LetterTile)
 var frozen: bool = false
+var _frost_help := ""
 var _affordable: bool = false
 var _frost: Control
 var _badge: Label
@@ -37,11 +38,17 @@ func _ready() -> void:
 	_badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_badge.offset_top = -21
 	_badge.offset_bottom = -5
+	var inspect_button := LetterInspector.add_inspect_button(_frost)
+	inspect_button.pressed.connect(func() -> void: LetterInspector.open_for(stats))
 
 func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 	var mouse_event: InputEventMouseButton = event
+	if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
+		LetterInspector.open_for(stats)
+		accept_event()
+		return
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if mouse_event.pressed:
@@ -66,7 +73,7 @@ func _open_inspector_if_still_held(token: int) -> void:
 	_long_press_opened = true
 	LetterInspector.open_for(stats)
 
-func set_frozen(value: bool, affordable: bool, animate: bool = false) -> void:
+func set_frozen(value: bool, affordable: bool, animate: bool = false, heat_per_word: int = TundraCold.HEAT_PER_WORD) -> void:
 	if value == frozen and (not value or affordable == _affordable) and not animate:
 		return
 	_affordable = affordable
@@ -84,8 +91,11 @@ func set_frozen(value: bool, affordable: bool, animate: bool = false) -> void:
 	_badge.add_theme_color_override("font_color", Color("ffdaaa") if affordable else Color("c5edf9"))
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if frozen and affordable else Control.CURSOR_ARROW
 	tooltip_text = stats.information_tooltip()
+	_frost_help = "Frozen • Click to thaw for %d Heat. Valid casts grant +%d Heat." % [
+		TundraCold.THAW_COST, heat_per_word
+	] if frozen else ""
 	if frozen:
-		tooltip_text += "\nFrozen — click to thaw for %d Heat. Valid words grant +%d Heat." % [TundraCold.THAW_COST, TundraCold.HEAT_PER_WORD]
+		tooltip_text += "\n" + _frost_help
 	if not animate and was_frozen == frozen and _ice_tween != null and _ice_tween.is_valid():
 		return
 	if _ice_tween != null and _ice_tween.is_valid():
@@ -126,12 +136,22 @@ func setup(new_stats: LetterStats) -> void:
 	letter_label.add_theme_color_override("font_color", tile_theme.letter_color)
 	add_theme_stylebox_override("panel", _tile_style())
 	tooltip_text = stats.information_tooltip()
+	var appearance := get_node_or_null("Appearance")
+	if appearance == null:
+		appearance = preload("res://scripts/ui/letter_appearance.gd").new()
+		appearance.name = "Appearance"
+		appearance.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(appearance)
+		appearance.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	appearance.set("stats", stats)
+	appearance.set("tile_mode", true)
+	appearance.queue_redraw()
 
 
 func _make_custom_tooltip(_for_text: String) -> Object:
 	if stats == null:
 		return null
-	return LetterTooltip.create_for(stats)
+	return LetterTooltip.create_for(stats, _frost_help)
 
 
 ## Brightens or dims the tile while a word is being typed.
