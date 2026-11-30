@@ -90,10 +90,12 @@ var pending_victory_letter: LetterStats = null
 var recruitment_encounter: int = -1
 var recruitment_stock: Array[Dictionary] = []
 
-# A visual guest snapshot, stable across tavern activities in this shop phase.
+# The roster and one-time gift claims survive activities in this shop phase.
+# Single-guest fields remain aliases for callers that inspect the first visitor.
 var tavern_guest_phase: int = -1
 var tavern_guest_letter: LetterStats = null
 var tavern_guest_archive: Dictionary = {}
+var tavern_visitors: Array[Dictionary] = []
 
 # 1-based index of the next encounter; the last one is the boss.
 var encounter_index: int = 1
@@ -180,6 +182,7 @@ func start_new_run(mode: RunMode = RunMode.STORY) -> void:
 	tavern_guest_phase = -1
 	tavern_guest_letter = null
 	tavern_guest_archive = {}
+	tavern_visitors = []
 	encounter_index = 1
 	next_enemy_id = ""
 	pending_encounter_modifier.clear()
@@ -361,28 +364,22 @@ func clear_pending_victory() -> void:
 	pending_victory_letter = null
 
 
-## The guest is presentation only: never consumes or changes an owned tile.
-func tavern_guest_for_shop() -> LetterStats:
+## Five stable visitors and their gift claims survive tavern activity changes.
+func tavern_visitors_for_shop() -> Array[Dictionary]:
 	var phase := 0
 	for completed: int in completed_encounters:
 		phase = maxi(phase, completed)
-	if tavern_guest_letter != null and tavern_guest_phase == phase:
-		return tavern_guest_letter
-	tavern_guest_archive = RunArchive.new().random_guest()
-	if not tavern_guest_archive.is_empty():
-		tavern_guest_letter = tavern_guest_archive.stats
+	if tavern_guest_phase != phase or tavern_visitors.is_empty():
+		tavern_visitors = TavernVisitors.create_roster()
 		tavern_guest_phase = phase
-		return tavern_guest_letter
-	var candidates: Array[LetterStats] = combat_letters().duplicate()
-	candidates.append_array(letter_inventory)
-	if candidates.is_empty():
-		tavern_guest_letter = LetterStats.create_item(
-			String.chr(97 + randi_range(0, 25)), randi_range(0, LetterStats.Element.size() - 1)
-		)
-	else:
-		tavern_guest_letter = candidates.pick_random().duplicate(true) as LetterStats
-	tavern_guest_phase = phase
-	return tavern_guest_letter
+		tavern_guest_letter = tavern_visitors[0].stats
+		tavern_guest_archive = tavern_visitors[0].archived
+	return tavern_visitors
+
+
+## Compatibility for callers requesting the first visitor.
+func tavern_guest_for_shop() -> LetterStats:
+	return tavern_visitors_for_shop()[0].stats
 
 
 func combat_letters() -> Array[LetterStats]:

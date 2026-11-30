@@ -11,6 +11,14 @@ const TUNDRA_STARTER_ENEMY: String = "frostfang_wolf"
 const TUNDRA_BOSS_ENEMY: String = "frost_wyrm"
 const LETTER_LEVELS_PER_USE: int = 1
 
+# TAVERN VISITORS
+const TAVERN_VISITOR_COUNT: int = 5
+const TAVERN_VISITOR_GOLD_MIN: int = 5
+const TAVERN_VISITOR_GOLD_MAX: int = 12
+const TAVERN_VISITOR_TILE_CHANCE: float = 0.5
+const TAVERN_VISITOR_LEVEL_LOSS: int = 1
+const TAVERN_VISITOR_HOLD_SECONDS: float = 0.5
+
 # RUN_STATE
 const RUN_STATE_STARTING_HEALTH: int = 50
 const RUN_STATE_STARTING_GOLD: int = 0

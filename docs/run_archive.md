@@ -38,10 +38,14 @@ occupy fixed A–Z inventory slots, with empty slots kept visible.
 Selecting a saved letter shows its archived cosmetic and final details.
 Powers display their saved stack totals, not today's balance calculations.
 
-Each tavern shop phase chooses an archived run and one of its final equipped
-letters. The choice stays stable across tavern activities. Clicking that
-visitor opens its original loadout. With no eligible archives, the current
-run visitor remains the fallback. No historical damage or usage is inferred.
+Each tavern shop phase creates five visitors, taking at most one final equipped
+letter per archived run and generating wanderers for remaining places. The
+roster and gift claims stay stable across tavern activities. Short-clicking a
+visitor grants one fixed gold or tile gift per phase. Tile gifts lose one level
+and are capped at the highest currently owned level, with a minimum of level 1.
+Long-clicking opens a visitor-specific page with provenance, original level,
+and gift status. Archived visitors can open their original loadout from there.
+Generated wanderers are identified as such; no run history is invented.
 
 ## Tests
 

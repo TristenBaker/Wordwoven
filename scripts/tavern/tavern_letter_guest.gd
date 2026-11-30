@@ -5,11 +5,13 @@ const COLORS := [Color("ef735d"), Color("e4c34a"), Color("63b4ef"), Color("a3e9f
 
 var stats: LetterStats
 var archived_guest: Dictionary = {}
+var visitor: Dictionary = {}
 var cosmetic: CharacterCosmetic
 var floor_area: Rect2
 var blocked: Callable
 var sprite: AnimatedSprite2D
 var info_button: LetterInfoButton
+var _gift_label: Label
 var _destination := Vector2.ZERO
 var _rest := 0.8
 var _random := RandomNumberGenerator.new()
@@ -26,6 +28,10 @@ func setup(letter: LetterStats, area: Rect2) -> void:
 	stats = letter
 	floor_area = area
 	cosmetic = PlayerProfile.combat_cosmetic_for(stats)
+	if not visitor.is_empty():
+		var selected := PlayerProfile.cosmetic_resource(String(visitor.cosmetic))
+		if selected != null:
+			cosmetic = selected
 	if not archived_guest.is_empty():
 		var saved_cosmetic := PlayerProfile.cosmetic_resource(String(archived_guest.tile.get("cosmetic", "")))
 		cosmetic = saved_cosmetic if saved_cosmetic != null else PlayerProfile.default_combat_cosmetic(stats.element)
@@ -56,14 +62,23 @@ func setup(letter: LetterStats, area: Rect2) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		info_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	add_child(info_button)
-	info_button.set_letter_stats(stats)
-	if not archived_guest.is_empty():
-		# Historical guests open saved facts instead of today's damage tooltip.
-		info_button.tooltip_text = ""
-		info_button.letter_stats = null
-	info_button.pressed.connect(_open_information)
+	info_button.tooltip_text = ""
+	info_button.set_meta("hold_action", _open_information)
+	info_button.pressed.connect(_claim_gift)
 	info_button.mouse_entered.connect(func(): sprite.self_modulate = Color(1.15, 1.15, 1.15))
 	info_button.mouse_exited.connect(func(): sprite.self_modulate = Color.WHITE)
+	_gift_label = Label.new()
+	_gift_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gift_label.position = Vector2(-80, 8)
+	_gift_label.size = Vector2(160, 22)
+	_gift_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gift_label.add_theme_font_override("font", preload("res://assets/Fonts/Junicode.ttf"))
+	_gift_label.add_theme_font_size_override("font_size", 15)
+	_gift_label.add_theme_color_override("font_color", Color("ffe0a2"))
+	_gift_label.add_theme_color_override("font_outline_color", Color("100b08"))
+	_gift_label.add_theme_constant_override("outline_size", 4)
+	_gift_label.text = "Gift claimed" if not visitor.is_empty() and visitor.claimed else "Gift available"
+	add_child(_gift_label)
 	_destination = position
 	queue_redraw()
 
@@ -113,10 +128,33 @@ func _play(action: StringName) -> void:
 func _open_information() -> void:
 	if get_tree().paused or (blocked.is_valid() and bool(blocked.call())):
 		return
-	if archived_guest.is_empty():
-		LetterInspector.open_for(stats)
-	else:
-		RunArchiveOverlay.open_in(get_tree().root, archived_guest.run, archived_guest.tile)
+	if not visitor.is_empty():
+		TavernVisitorInfo.open_for(visitor)
+
+
+func _claim_gift() -> void:
+	if get_tree().paused or (blocked.is_valid() and bool(blocked.call())):
+		return
+	var gift := TavernVisitors.claim(visitor)
+	if gift.is_empty():
+		return
+	_gift_label.text = "Gift claimed"
+	var feedback := Label.new()
+	feedback.text = "+ " + TavernVisitors.gift_text(visitor)
+	feedback.position = Vector2(-160, -110)
+	feedback.size.x = 320
+	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	feedback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feedback.add_theme_font_override("font", preload("res://assets/Fonts/Junicode-Bold.ttf"))
+	feedback.add_theme_font_size_override("font_size", 23)
+	feedback.add_theme_color_override("font_color", Color("ffe0a2") if gift.kind == "gold" else COLORS[gift.tile.element])
+	feedback.add_theme_color_override("font_outline_color", Color("100b08"))
+	feedback.add_theme_constant_override("outline_size", 5)
+	add_child(feedback)
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(feedback, "position:y", -150.0, 1.0)
+	tween.tween_property(feedback, "modulate:a", 0.0, 0.5).set_delay(0.5)
+	tween.chain().tween_callback(feedback.queue_free)
 
 
 func _draw() -> void:

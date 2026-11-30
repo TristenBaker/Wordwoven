@@ -20,6 +20,7 @@ var _dragged := false
 var _press_position := Vector2.ZERO
 var _held_button: Button
 var _mouse_button := MOUSE_BUTTON_NONE
+var _hold_token := 0
 
 
 func _ready() -> void:
@@ -218,6 +219,10 @@ func _input(event: InputEvent) -> void:
 			_held_button = _hotspot_at(event.position) if event.button_index == MOUSE_BUTTON_LEFT else null
 			if is_instance_valid(_held_button):
 				_held_button.set_pressed_no_signal(true)
+				if _held_button.has_meta("hold_action"):
+					_hold_token += 1
+					get_tree().create_timer(preload("res://data/balance/tuning.gd").TAVERN_VISITOR_HOLD_SECONDS).timeout.connect(
+						_open_held_actor.bind(weakref(_held_button), _hold_token))
 			get_viewport().set_input_as_handled()
 		elif _pointer_down and event.button_index == _mouse_button:
 			var clicked: Button = _held_button if not _dragged and _hotspot_at(event.position) == _held_button else null
@@ -227,6 +232,7 @@ func _input(event: InputEvent) -> void:
 				clicked.pressed.emit()
 	elif event is InputEventMouseMotion and _pointer_down:
 		if not _dragged and event.position.distance_to(_press_position) > DRAG_THRESHOLD:
+			_hold_token += 1
 			_dragged = true
 			mouse_default_cursor_shape = CURSOR_DRAG
 			camera = _clamp_camera(camera - (event.position - _press_position))
@@ -238,6 +244,17 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _open_held_actor(button_ref: WeakRef, token: int) -> void:
+	var button := button_ref.get_ref() as Button
+	if token != _hold_token or not _pointer_down or _dragged or button == null \
+			or button != _held_button or get_tree().paused or (blocked.is_valid() and bool(blocked.call())):
+		return
+	var action: Callable = button.get_meta("hold_action")
+	# End the gesture before opening: release can never also collect a gift.
+	_cancel_drag()
+	action.call()
+
+
 func _hotspot_at(point: Vector2) -> Button:
 	# Nearby NPC regions can overlap an icon (notably the forge beside the
 	# dealer). An explicit icon click always wins over the larger regions.
@@ -245,7 +262,9 @@ func _hotspot_at(point: Vector2) -> Button:
 		var badge: Control = poi.badge
 		if badge.has_meta("poi_icon") and badge.visible and badge.get_global_rect().has_point(point):
 			return poi.button
-	for button: Button in _actor_hotspots:
+	# Later actors are drawn on top, so overlapping visitors use that same order.
+	for index: int in range(_actor_hotspots.size() - 1, -1, -1):
+		var button: Button = _actor_hotspots[index]
 		if is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled \
 				and button.get_global_rect().has_point(point):
 			return button
@@ -257,6 +276,7 @@ func _hotspot_at(point: Vector2) -> Button:
 
 
 func _cancel_drag() -> void:
+	_hold_token += 1
 	mouse_default_cursor_shape = CURSOR_ARROW
 	if is_instance_valid(_held_button):
 		_held_button.set_pressed_no_signal(false)

@@ -100,15 +100,15 @@ func _run() -> void:
 	var guest: Node2D = hub.letter_guest
 	check(guest.stats.level == int(guest.archived_guest.tile.level), "Guest uses saved final level")
 	check(guest.cosmetic == PlayerProfile.cosmetic_resource(String(guest.archived_guest.tile.cosmetic)), "Guest uses saved cosmetic, not current selection")
-	guest.info_button.pressed.emit()
+	guest._open_information()
 	await get_tree().process_frame
-	var overlay := get_tree().get_first_node_in_group("run_archive_overlay") as RunArchiveOverlay
-	check(overlay != null and overlay._record.id == guest.archived_guest.run.id, "Visitor click opens original run")
+	var visitor_info := get_tree().get_first_node_in_group("tavern_visitor_info") as TavernVisitorInfo
+	check(visitor_info != null and visitor_info.visitor.archived.run.id == guest.archived_guest.run.id, "Visitor info identifies original run")
 	check(hub._room_menu_open(), "Archived visitor info locks tavern navigation")
 	var before_guest: Vector2 = guest.position
 	guest._process(1.0)
 	check(guest.position == before_guest, "Guest stops during archive view")
-	overlay.queue_free()
+	visitor_info.queue_free()
 	await get_tree().process_frame
 	check(not hub._room_menu_open(), "Closing archive restores tavern")
 	LeaderboardOverlay.open_in(hub)
@@ -158,7 +158,7 @@ func _run() -> void:
 	RunArchiveOverlay.open_in(hub, rich, rich.equipped_letters[0])
 	await get_tree().process_frame
 	await get_tree().process_frame
-	overlay = hub.get_node("RunArchiveOverlay")
+	var overlay: RunArchiveOverlay = hub.get_node("RunArchiveOverlay")
 	var screen := get_viewport().get_visible_rect()
 	check(screen.encloses(overlay._details.get_parent().get_global_rect()), "Full build stays in scrollable viewport")
 	check(overlay._details.find_children("*", "Button", true, false).size() == 26, "All final equipped letters can be inspected")
