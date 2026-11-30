@@ -34,13 +34,13 @@ var _matrix_toggle: CheckButton
 @onready var gold_button: Button = $Panel/Scroll/Box/CheatRow/GoldButton
 @onready var heal_button: Button = $Panel/Scroll/Box/CheatRow/HealButton
 @onready var tavern_button: Button = \
-		$Panel/Box/CheatRow/TavernButton
-@onready var auto_kill_button: Button = $Panel/Box/EncounterRow/AutoKillButton
-@onready var free_map_button: Button = $Panel/Box/EncounterRow/FreeMapButton
-@onready var reroll_tundra_button: Button = $Panel/Box/RerollTundraButton
-@onready var hangman_tier_select: OptionButton = $Panel/Box/HangmanRow/TierSelect
-@onready var hangman_reset_button: Button = $Panel/Box/HangmanRow/ResetButton
-@onready var tags_input: LineEdit = $Panel/Box/ForceRow/TagsInput
+		$Panel/Scroll/Box/CheatRow/TavernButton
+@onready var auto_kill_button: Button = $Panel/Scroll/Box/EncounterRow/AutoKillButton
+@onready var free_map_button: Button = $Panel/Scroll/Box/EncounterRow/FreeMapButton
+@onready var reroll_tundra_button: Button = $Panel/Scroll/Box/RerollTundraButton
+@onready var hangman_tier_select: OptionButton = $Panel/Scroll/Box/HangmanRow/TierSelect
+@onready var hangman_reset_button: Button = $Panel/Scroll/Box/HangmanRow/ResetButton
+@onready var tags_input: LineEdit = $Panel/Scroll/Box/ForceRow/TagsInput
 @onready var letters_input: LineEdit = \
 		$Panel/Scroll/Box/ForceRow/LettersInput
 
