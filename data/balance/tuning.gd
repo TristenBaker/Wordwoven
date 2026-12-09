@@ -209,28 +209,10 @@ const FISHING_MAX_LENGTH: int = 14
 # Forge recipe descriptions and outputs.
 const FORGE_RECIPES: Array[Dictionary] = [
 		{
-			"id": "perfect_copy",
-			"name": "Perfect Copy",
-			"description": "%d same letter · same level · same element" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · same element · +%d level" % FORGE_LEVEL_GAIN,
-		},
-		{
-			"id": "elemental_shuffle",
-			"name": "Elemental Shuffle",
-			"description": "%d same letter · same level · different elements" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · random element · +%d level" % FORGE_LEVEL_GAIN,
-		},
-		{
-			"id": "letter_shuffle",
-			"name": "Letter Shuffle",
-			"description": "%d different letters · same level · same element" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · same element · +%d level" % FORGE_LEVEL_GAIN,
-		},
-		{
-			"id": "wild_transmutation",
-			"name": "Wild Transmutation",
-			"description": "%d different letters · same level · different elements" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · random element · +%d level" % FORGE_LEVEL_GAIN,
+			"id": "level_upgrade",
+			"name": "Upgrade",
+			"description": "%d tiles of the same level" % FORGE_INGREDIENT_COUNT,
+			"result": "Drawn letter · +%d level" % FORGE_LEVEL_GAIN,
 		},
 	]
 

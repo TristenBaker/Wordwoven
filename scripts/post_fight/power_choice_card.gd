@@ -3,13 +3,12 @@ extends Button
 
 const BODY_FONT := preload("res://assets/Fonts/Junicode.ttf")
 const BOLD_FONT := preload("res://assets/Fonts/Junicode-Bold.ttf")
-const FRAME := preload("res://assets/Themes/encounters/information_panel.tres")
 const COLORS := {
 	"fire": Color("ef735d"), "lightning": Color("e4c34a"),
 	"water": Color("63b4ef"), "ice": Color("a3e9f7"),
 	"nature": Color("79d37a"), "earth": Color("ca9264"),
 }
-const UNIVERSAL_COLOR := Color("ecd394")
+const UNIVERSAL_COLOR := Color("d4d4db")
 
 var description_label: RichTextLabel
 var _quality: Label
@@ -26,8 +25,8 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(0, 428)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var style: StyleBoxTexture = FRAME.duplicate()
-		style.modulate_color = Color("fff0d0") if state in ["hover", "hover_pressed"] else Color.WHITE
+		var style: StyleBoxTexture = MenuStyle.frame(16, "powers")
+		style.modulate_color = Color(1.12, 1.12, 1.12) if state in ["hover", "hover_pressed"] else Color.WHITE
 		add_theme_stylebox_override(state, style)
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
@@ -52,7 +51,7 @@ func _ready() -> void:
 	_art.mouse_filter = MOUSE_FILTER_IGNORE
 	_art.custom_minimum_size.y = 100
 	content.add_child(_art)
-	_title = _label(27, Color("fff2d3"))
+	_title = _label(27, Color("eeeeef"))
 	_title.add_theme_font_override("font", BOLD_FONT)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size.y = 62
@@ -68,9 +67,9 @@ func _ready() -> void:
 	description_label.add_theme_font_override("bold_font", BOLD_FONT)
 	description_label.add_theme_font_size_override("normal_font_size", 21)
 	description_label.add_theme_font_size_override("bold_font_size", 21)
-	description_label.add_theme_color_override("default_color", Color("e8dfce"))
+	description_label.add_theme_color_override("default_color", Color("dddde2"))
 	content.add_child(description_label)
-	_owned = _label(18, Color("b8ad98"))
+	_owned = _label(18, Color("aaaab2"))
 	content.add_child(_owned)
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
@@ -99,7 +98,7 @@ func present(info: Dictionary, quality: String, quality_color: Color, owned: int
 	var color: Color = COLORS.get(element, UNIVERSAL_COLOR)
 	description_label.text = "[center]%s[/center]" % colored_description(String(info.get("description", "")), color)
 	_owned.text = "✓  POWER CHOSEN  •  %d owned" % owned if selected else "Copies owned: %d" % owned
-	_owned.add_theme_color_override("font_color", quality_color if selected else Color("b8ad98"))
+	_owned.add_theme_color_override("font_color", quality_color if selected else Color("aaaab2"))
 	tooltip_text = "Current %s powers" % (element.capitalize() if element in COLORS else "owned")
 	disabled = claimed
 	modulate = Color.WHITE if not claimed or selected else Color(0.7, 0.7, 0.7)
@@ -222,10 +221,10 @@ func _build_art(element: String) -> void:
 func _hover(active: bool) -> void:
 	var style := StyleBoxFlat.new()
 	style.draw_center = false
-	style.border_color = Color(_quality_color, 0.85 if active else 0.25)
+	style.border_color = Color(UNIVERSAL_COLOR, 0.85 if active else 0.25)
 	style.set_border_width_all(2 if active else 1)
 	style.set_corner_radius_all(5)
-	style.shadow_color = Color(_quality_color, 0.25 if active else 0.0)
+	style.shadow_color = Color(UNIVERSAL_COLOR, 0.2 if active else 0.0)
 	style.shadow_size = 12 if active else 0
 	# A separate overlay preserves the ornate frame under the rarity glow.
 	var outline := get_node_or_null("RarityOutline") as Panel

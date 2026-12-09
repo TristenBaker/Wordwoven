@@ -74,7 +74,7 @@ func generate() -> String:
 
 
 ## Builds a stable Mad Libs paragraph for one completed encounter.
-func generate_for_encounter(encounter: int) -> String:
+func generate_for_encounter(encounter: int, word_color: String = "") -> String:
 	var entries: Array[Dictionary] = []
 	for entry: Dictionary in RunState.word_history:
 		if entry.get("encounter", encounter) == encounter:
@@ -82,13 +82,18 @@ func generate_for_encounter(encounter: int) -> String:
 	if entries.is_empty():
 		return "The monster fell, but the tale has no words to remember."
 	var foe: String = entries[0]["enemy"]
+	if not word_color.is_empty():
+		foe = foe.replace("[", "[lb]")
 	var lines: Array[String] = []
 	var grouped: Dictionary = {}
 	for entry: Dictionary in entries:
 		var pos: String = entry.get("pos", "n")
 		if not grouped.has(pos):
 			grouped[pos] = []
-		grouped[pos].append(entry["word"])
+		var word: String = entry["word"]
+		if not word_color.is_empty():
+			word = "[color=%s][b][u]%s[/u][/b][/color]" % [word_color, word.replace("[", "[lb]")]
+		grouped[pos].append(word)
 	for pos: String in ["n", "v", "a", "r"]:
 		if not grouped.has(pos):
 			continue

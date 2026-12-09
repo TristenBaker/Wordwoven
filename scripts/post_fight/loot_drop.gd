@@ -27,6 +27,9 @@ func _ready() -> void:
 
 
 func _build_reward_stage() -> void:
+	theme = Theme.new()
+	theme.default_font = MenuStyle.BODY
+	theme.default_font_size = 20
 	effects = Control.new()
 	effects.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,7 +47,8 @@ func _build_reward_stage() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	reward_stage.add_child(center)
 	var board := PanelContainer.new()
-	board.custom_minimum_size = Vector2(660, 420)
+	board.name = "RewardBoard"
+	board.custom_minimum_size = Vector2(720, 450)
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_theme_stylebox_override("panel", _reward_board_style())
 	center.add_child(board)
@@ -53,8 +57,10 @@ func _build_reward_stage() -> void:
 	content.add_theme_constant_override("separation", 14)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(content)
-	content.add_child(_label("MONSTER DROPS", 42, Color("ffe08a")))
-	content.add_child(_label("%s left behind:" % RunState.pending_victory_enemy, 22, Color("f6ead4")))
+	var title := _label("Victory Spoils", 44, MenuStyle.GOLD)
+	MenuStyle.heading(title, 44)
+	content.add_child(title)
+	content.add_child(_label("%s defeated" % RunState.pending_victory_enemy, 22, MenuStyle.MUTED))
 	if RunState.is_boss_next():
 		RunState.grant_key_item(EMBER_WORD)
 		key_item_label = _label(
@@ -68,9 +74,10 @@ func _build_reward_stage() -> void:
 	rewards.add_theme_constant_override("separation", 54)
 	rewards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(rewards)
-	var gold_slot := CenterContainer.new()
+	var gold_slot := PanelContainer.new()
 	gold_slot.custom_minimum_size = Vector2(220, 166)
 	gold_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gold_slot.add_theme_stylebox_override("panel", MenuStyle.surface())
 	rewards.add_child(gold_slot)
 	gold_reward = TextureRect.new()
 	gold_reward.custom_minimum_size = Vector2(190, 150)
@@ -86,22 +93,21 @@ func _build_reward_stage() -> void:
 	gold_text.add_theme_constant_override("outline_size", 5)
 	gold_reward.add_child(gold_text)
 	if RunState.pending_victory_letter != null:
-		var tile_slot := CenterContainer.new()
+		var tile_slot := PanelContainer.new()
 		tile_slot.custom_minimum_size = Vector2(170, 166)
 		tile_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile_slot.add_theme_stylebox_override("panel", MenuStyle.surface())
 		rewards.add_child(tile_slot)
 		tile_reward = LETTER_TILE_SCENE.instantiate() as LetterTile
 		tile_reward.custom_minimum_size = Vector2(120, 150)
 		tile_reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile_slot.add_child(tile_reward)
 		tile_reward.setup(RunState.pending_victory_letter)
-	reward_prompt = _label("CLICK ANYWHERE TO CLAIM REWARDS", 20, Color.WHITE)
-	reward_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	reward_prompt.position = Vector2(-210, -72)
-	reward_prompt.size = Vector2(420, 32)
+	reward_prompt = _label("Click anywhere to claim", 21, MenuStyle.GOLD)
+	reward_prompt.custom_minimum_size.y = 38
 	reward_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
 	reward_prompt.add_theme_constant_override("outline_size", 5)
-	reward_stage.add_child(reward_prompt)
+	content.add_child(reward_prompt)
 
 
 func _on_reward_input(event: InputEvent) -> void:
@@ -126,7 +132,7 @@ func _claim_rewards() -> void:
 	await get_tree().create_timer(0.65).timeout
 	phase = 2
 	busy = false
-	reward_prompt.text = "CLICK ANYWHERE TO CONTINUE"
+	reward_prompt.text = "Click anywhere to continue"
 	reward_prompt.show()
 
 
@@ -194,19 +200,8 @@ func _label(value: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-func _reward_board_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("2a1a11")
-	style.border_color = Color("9a6632")
-	style.set_border_width_all(4)
-	style.set_corner_radius_all(16)
-	style.shadow_color = Color(0, 0, 0, 0.58)
-	style.shadow_size = 14
-	style.content_margin_left = 34
-	style.content_margin_top = 28
-	style.content_margin_right = 34
-	style.content_margin_bottom = 28
-	return style
+func _reward_board_style() -> StyleBoxTexture:
+	return MenuStyle.frame(34)
 
 
 func _finish_rewards() -> void:
