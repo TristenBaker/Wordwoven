@@ -12,6 +12,12 @@ func _ready() -> void:
 	if RunState.pending_victory_enemy.is_empty():
 		get_tree().change_scene_to_file(ScenePaths.TAVERN)
 		return
+	$Shade.color = MenuStyle.PALETTES.powers.background
+	$CenterBox/PowerPanel.add_theme_stylebox_override("panel", MenuStyle.frame(26, "powers"))
+	MenuStyle.heading($CenterBox/PowerPanel/Content/Title, 44, "powers")
+	$CenterBox/PowerPanel/Content/Subtitle.add_theme_color_override("font_color", MenuStyle.PALETTES.powers.muted)
+	status_label.add_theme_color_override("font_color", MenuStyle.PALETTES.powers.text)
+	MenuStyle.action(continue_button, "powers")
 	choice_buttons = [
 		$CenterBox/PowerPanel/Content/Choices/ChoiceOne,
 		$CenterBox/PowerPanel/Content/Choices/ChoiceTwo,

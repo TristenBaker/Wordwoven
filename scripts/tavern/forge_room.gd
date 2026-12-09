@@ -9,7 +9,6 @@ const TILE_THEME: LetterTileTheme = preload(
 var forge_system := ForgeSystem.new()
 var selected_items: Array[LetterStats] = []
 var board: GridContainer
-var rules_box: VBoxContainer
 var inventory_grid: ForgeInventoryGrid
 var equipped_grid: GridContainer
 var rule_result: Label
@@ -28,8 +27,12 @@ func _ready() -> void:
 
 
 func _build_layout() -> void:
+	theme = Theme.new()
+	theme.default_font = MenuStyle.BODY
+	theme.default_font_size = 19
 	var background := ColorRect.new()
-	background.color = Color("160c13")
+	background.color = MenuStyle.PALETTES.forge.background
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	effects_layer = Control.new()
@@ -52,13 +55,13 @@ func _build_layout() -> void:
 	page.add_child(header)
 	var title := Label.new()
 	title.text = "The Letter Forge"
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color("ffd07a"))
+	MenuStyle.heading(title, 38, "forge")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var close := Button.new()
 	close.theme = preload("res://assets/Themes/WordWoven_Button_Theme.tres")
 	close.theme_type_variation = &"WordWovenActionButton"
+	MenuStyle.action(close, "forge")
 	close.text = "Return to Route" if RunState.pending_route_activity == "forge" else "Return to Tavern"
 	close.pressed.connect(_return_to_tavern)
 	header.add_child(close)
@@ -68,39 +71,28 @@ func _build_layout() -> void:
 	main_row.add_theme_constant_override("separation", 16)
 	page.add_child(main_row)
 
-	var rules_panel := _panel()
-	rules_panel.custom_minimum_size = Vector2(250, 0)
-	main_row.add_child(rules_panel)
-	var rules_layout := VBoxContainer.new()
-	rules_panel.add_child(rules_layout)
-	var rules_title := Label.new()
-	rules_title.text = "Recipes"
-	rules_title.add_theme_font_size_override("font_size", 21)
-	rules_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rules_layout.add_child(rules_title)
-	var rules_scroll := ScrollContainer.new()
-	rules_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rules_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rules_layout.add_child(rules_scroll)
-	rules_box = VBoxContainer.new()
-	rules_box.add_theme_constant_override("separation", 8)
-	rules_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rules_scroll.add_child(rules_box)
-
 	var forge_panel := _panel()
-	forge_panel.custom_minimum_size = Vector2(390, 0)
+	forge_panel.custom_minimum_size = Vector2(420, 0)
 	main_row.add_child(forge_panel)
 	var forge_scroll := ScrollContainer.new()
 	forge_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	forge_panel.add_child(forge_scroll)
 	var forge_box := VBoxContainer.new()
+	forge_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	forge_box.add_theme_constant_override("separation", 8)
 	forge_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	forge_scroll.add_child(forge_box)
+	var anvil := TextureRect.new()
+	anvil.texture = preload("res://assets/Art/Tavern/forge.png")
+	anvil.custom_minimum_size = Vector2(0, 80)
+	anvil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	anvil.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	anvil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	forge_box.add_child(anvil)
 	var board_title := Label.new()
-	board_title.text = "Combine %d Tiles" % Balance.FORGE_INGREDIENT_COUNT
+	board_title.text = "A new letter awaits"
 	board_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	board_title.add_theme_font_size_override("font_size", 21)
+	MenuStyle.heading(board_title, 29, "forge")
 	forge_box.add_child(board_title)
 	board = GridContainer.new()
 	board.columns = Balance.FORGE_INGREDIENT_COUNT
@@ -111,13 +103,14 @@ func _build_layout() -> void:
 	rule_result = Label.new()
 	rule_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rule_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rule_result.add_theme_color_override("font_color", Color("ffe59b"))
+	rule_result.add_theme_color_override("font_color", Color("f5c2ac"))
 	forge_box.add_child(rule_result)
 	forge_button = Button.new()
 	forge_button.theme = preload("res://assets/Themes/WordWoven_Button_Theme.tres")
 	forge_button.theme_type_variation = &"WordWovenActionButton"
+	MenuStyle.action(forge_button, "forge")
 	forge_button.text = "Draw & Forge"
-	forge_button.custom_minimum_size = Vector2(0, 42)
+	forge_button.custom_minimum_size = Vector2(0, 48)
 	forge_button.pressed.connect(_forge)
 	forge_box.add_child(forge_button)
 	feedback_label = Label.new()
@@ -134,36 +127,40 @@ func _build_layout() -> void:
 	var equipped_title := Label.new()
 	equipped_title.text = "Equipped"
 	equipped_title.tooltip_text = "Click a tile to unequip it. Hold for details."
-	equipped_title.add_theme_font_size_override("font_size", 21)
+	MenuStyle.heading(equipped_title, 28, "forge")
 	equipped_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	equipped_box.add_child(equipped_title)
 	var equipped_scroll := ScrollContainer.new()
 	equipped_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	equipped_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	equipped_box.add_child(equipped_scroll)
 	equipped_grid = GridContainer.new()
-	equipped_grid.columns = 6
+	equipped_grid.columns = 9
 	equipped_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	equipped_scroll.add_child(equipped_grid)
+	equipped_scroll.resized.connect(func(): equipped_grid.columns = maxi(1, int(equipped_scroll.size.x / 74.0)))
 
 	var inventory_panel := _panel()
-	inventory_panel.custom_minimum_size = Vector2(0, 170)
+	inventory_panel.custom_minimum_size = Vector2(0, 235)
 	page.add_child(inventory_panel)
 	var inventory_box := VBoxContainer.new()
 	inventory_panel.add_child(inventory_box)
 	var inventory_title := Label.new()
-	inventory_title.text = "Inventory"
+	inventory_title.text = "Loose letters"
 	inventory_title.tooltip_text = "Drag or click tiles to add them. Green borders highlight compatible tiles. Hold for details."
-	inventory_title.add_theme_font_size_override("font_size", 21)
+	MenuStyle.heading(inventory_title, 27, "forge")
 	inventory_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inventory_box.add_child(inventory_title)
 	var inventory_scroll := ScrollContainer.new()
 	inventory_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inventory_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inventory_box.add_child(inventory_scroll)
 	inventory_grid = ForgeInventoryGrid.new()
 	inventory_grid.forge_owner = self
 	inventory_grid.columns = 10
 	inventory_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inventory_scroll.add_child(inventory_grid)
+	inventory_scroll.resized.connect(func(): inventory_grid.columns = maxi(1, int(inventory_scroll.size.x / 114.0)))
 
 
 func _refresh() -> void:
@@ -174,29 +171,10 @@ func _refresh() -> void:
 		if RunState.letter_inventory.has(item):
 			still_owned.append(item)
 	selected_items = still_owned
-	_rebuild_rules()
 	_rebuild_board()
 	_rebuild_inventory()
 	_rebuild_equipped()
 	_refresh_forge_state()
-
-
-func _rebuild_rules() -> void:
-	_clear(rules_box)
-	var active: Dictionary = forge_system.matching_rule(selected_items)
-	for rule: Dictionary in forge_system.rules():
-		var card_panel := PanelContainer.new()
-		card_panel.add_theme_stylebox_override(
-			"panel", _rule_style(rule["id"] == active.get("id", ""))
-		)
-		var card := Label.new()
-		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		card.text = "%s\n%s\n→ %s" % [
-			rule["name"], rule["description"], rule["result"],
-		]
-		card.add_theme_font_size_override("font_size", 15)
-		card_panel.add_child(card)
-		rules_box.add_child(card_panel)
 
 
 func _rebuild_board() -> void:
@@ -212,7 +190,7 @@ func _rebuild_board() -> void:
 			empty.forge_owner = self
 			empty.accepts_forge_drop = true
 			empty.text = "+"
-			empty.custom_minimum_size = Vector2(66, 52)
+			empty.custom_minimum_size = Vector2(102, 82)
 			empty.add_theme_font_size_override("font_size", 26)
 			empty.add_theme_stylebox_override("normal", _empty_style())
 			board.add_child(empty)
@@ -223,6 +201,8 @@ func _rebuild_inventory() -> void:
 	if RunState.letter_inventory.is_empty():
 		var empty := Label.new()
 		empty.text = "No loose tiles. Buy or find letters to use the forge."
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.custom_minimum_size = Vector2(350, 60)
 		inventory_grid.add_child(empty)
 		return
 	for item: LetterStats in RunState.letter_inventory:
@@ -231,8 +211,8 @@ func _rebuild_inventory() -> void:
 		var eligible: bool = forge_system.can_extend_rule(selected_items, item)
 		var button := _tile_button(item, false, false, eligible)
 		if not selected_items.is_empty():
-			button.tooltip_text = "Eligible for the current recipe" if eligible \
-				else "Does not complete the current recipe"
+			button.tooltip_text = "Same level — ready to combine" if eligible \
+				else "Choose Level %d tiles" % selected_items[0].level
 		button.pressed.connect(_toggle_item.bind(item, button))
 		inventory_grid.add_child(button)
 
@@ -264,10 +244,8 @@ func _tile_button(
 	button.item = item
 	button.accepts_forge_drop = accepts_drop
 	button.set_letter_stats(item)
-	button.custom_minimum_size = Vector2(66, 52) if compact else Vector2(105, 64)
-	button.text = "%s  Lv%d\n%s" % [
-		item.letter.to_upper(), item.level, item.element_name_text(),
-	]
+	button.custom_minimum_size = Vector2(102, 82) if accepts_drop else Vector2(66, 60) if compact else Vector2(105, 72)
+	MenuStyle.letter_face(button, item, compact and not accepts_drop)
 	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_color_override("font_color", TILE_THEME.letter_color)
 	button.add_theme_stylebox_override("normal", _tile_style(item, eligible))
@@ -298,8 +276,14 @@ func add_item_to_board(item: LetterStats) -> void:
 		or not RunState.letter_inventory.has(item):
 		return
 	if selected_items.size() >= Balance.FORGE_INGREDIENT_COUNT:
-		feedback_label.text = "A first-version recipe uses exactly three tiles."
+		feedback_label.text = "The forge is full. Remove a tile to swap it."
+		feedback_label.show()
 		return
+	if not forge_system.can_extend_rule(selected_items, item):
+		feedback_label.text = "Choose a Level %d tile." % selected_items[0].level
+		feedback_label.show()
+		return
+	feedback_label.text = ""
 	selected_items.append(item)
 	_refresh()
 
@@ -321,11 +305,9 @@ func _unequip_from_forge(letter: String, button: Button) -> void:
 
 
 func _refresh_forge_state() -> void:
+	feedback_label.visible = not feedback_label.text.is_empty()
 	var rule: Dictionary = forge_system.matching_rule(selected_items)
-	if rule.is_empty():
-		rule_result.text = forge_system.next_step_text(selected_items)
-	else:
-		rule_result.text = "%s\n%s" % [rule["name"], rule["result"]]
+	rule_result.text = forge_system.next_step_text(selected_items)
 	forge_button.disabled = rule.is_empty()
 
 
@@ -347,7 +329,7 @@ func _open_drawing() -> void:
 	drawing_overlay.z_index = 30
 	add_child(drawing_overlay)
 	var shade := ColorRect.new()
-	shade.color = Color(0.025, 0.015, 0.04, 0.95)
+	shade.color = Color(0.06, 0.05, 0.05, 0.95)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	drawing_overlay.add_child(shade)
 	var center := CenterContainer.new()
@@ -361,6 +343,7 @@ func _open_drawing() -> void:
 	panel.add_child(content)
 	var title := Label.new()
 	title.text = "DRAW A LETTER"
+	MenuStyle.heading(title, 32, "forge")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
 	content.add_child(title)
@@ -406,6 +389,7 @@ func _drawing_action(parent: Node, text: String) -> Button:
 	button.text = text
 	button.theme = preload("res://assets/Themes/WordWoven_Button_Theme.tres")
 	button.theme_type_variation = &"WordWovenActionButton"
+	MenuStyle.action(button, "forge")
 	button.custom_minimum_size = Vector2(135, 44)
 	parent.add_child(button)
 	return button
@@ -422,7 +406,7 @@ func _commit_drawing(reveal: Label, commit: Button, cancel: Button, clear: Butto
 	var letter := ForgeLetterRecognizer.recognize(drawing_board.pixels())
 	var result: LetterStats = forge_system.forge(selected_items, letter)
 	if result == null:
-		feedback_label.text = "The forge could not resolve that recipe. No tiles consumed."
+		feedback_label.text = "Select three tiles of the same level."
 		return
 	is_forging = true
 	drawing_board.locked = true
@@ -570,24 +554,15 @@ func _panel() -> PanelContainer:
 	return panel
 
 
-func _panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("26172a")
-	style.border_color = Color("70486b")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.content_margin_left = 12.0
-	style.content_margin_top = 10.0
-	style.content_margin_right = 12.0
-	style.content_margin_bottom = 10.0
-	return style
+func _panel_style() -> StyleBoxTexture:
+	return MenuStyle.frame(22, "forge")
 
 
 func _tile_style(item: LetterStats, eligible: bool = false) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = TILE_THEME.fill_for(item.element)
-	style.border_color = Color("a6ff9a") if eligible else TILE_THEME.border_for(item.level)
-	style.set_border_width_all(5 if eligible else 4)
+	style.border_color = Color("a6ff9a") if eligible else TILE_THEME.fill_for(item.element).lightened(0.35)
+	style.set_border_width_all(3 if eligible else 2)
 	if eligible:
 		style.shadow_color = Color("8dff83", 0.75)
 		style.shadow_size = 8
@@ -597,23 +572,10 @@ func _tile_style(item: LetterStats, eligible: bool = false) -> StyleBoxFlat:
 
 func _empty_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("17111a")
-	style.border_color = Color("4d3d4f")
+	style.bg_color = Color("191718")
+	style.border_color = Color("684039")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(7)
-	return style
-
-
-func _rule_style(active: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("513f20") if active else Color("201720")
-	style.border_color = Color("f3d65a") if active else Color("5f4c61")
-	style.set_border_width_all(2 if active else 1)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 8.0
-	style.content_margin_top = 7.0
-	style.content_margin_right = 8.0
-	style.content_margin_bottom = 7.0
 	return style
 
 
