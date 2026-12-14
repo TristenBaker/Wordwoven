@@ -40,6 +40,18 @@ var _notification_dot: Panel
 
 
 func _ready() -> void:
+	theme = Theme.new()
+	theme.default_font = MenuStyle.BODY
+	theme.default_font_size = 19
+	panel.add_theme_stylebox_override("panel", MenuStyle.frame(26, "bag"))
+	MenuStyle.heading(title_label, 36, "bag")
+	for button: Button in [letters_tab, powers_tab, close_button, auto_equip_button, same_element_toggle]:
+		MenuStyle.action(button, "bag")
+	for heading: Label in [equipped_label, inventory_label]:
+		heading.add_theme_color_override("font_color", MenuStyle.GOLD)
+	mode_label.add_theme_color_override("font_color", MenuStyle.PALETTES.bag.muted)
+	powers_grid.columns = 2
+	powers_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	$TalentButton.talents_closed.connect(func(): talents_closed.emit())
 	toggle_button.pressed.connect(_toggle_panel)
 	close_button.pressed.connect(panel.hide)
@@ -75,7 +87,7 @@ func _toggle_panel() -> void:
 func _refresh() -> void:
 	if _notification_dot != null:
 		_notification_dot.visible = RunState.has_unseen_inventory_items
-	mode_label.text = "Itemized letters mode" if RunState.use_itemized_letters \
+	mode_label.text = "%d equipped  ·  %d loose letters" % [RunState.equipped_letters.size(), RunState.letter_inventory.size()] if RunState.use_itemized_letters \
 		else "Legacy deck mode — item equipment is inactive"
 	_rebuild_slots()
 	_rebuild_inventory()
@@ -122,7 +134,7 @@ func _show_powers() -> void:
 
 
 func _refresh_tab() -> void:
-	title_label.text = "Powers" if _showing_powers else "Equipment"
+	title_label.text = "Your Powers" if _showing_powers else "Your Letters"
 	letters_tab.button_pressed = not _showing_powers
 	powers_tab.button_pressed = _showing_powers
 	mode_label.visible = not _showing_powers
@@ -193,69 +205,49 @@ func _rebuild_powers() -> void:
 		counts[power_id] = counts.get(power_id, 0) + 1
 	for power_id: String in counts:
 		var info: Dictionary = power_system.relic_info(power_id)
-		var button: Button = Button.new()
-		button.custom_minimum_size = Vector2(0, 54)
-		button.add_theme_font_size_override("font_size", 20)
-		button.text = "%s  ×%d" % [
-			info.get("name", power_id), counts[power_id]
-		]
-		button.tooltip_text = "%s\n%s\nStacks: %d" % [
-			power_system.quality_name(power_id),
-			info.get("description", ""), counts[power_id]
-		]
+		var button := OwnedPowerCard.new()
 		var color: Color = power_system.quality_color(power_id)
-		button.add_theme_color_override("font_color", color)
-		button.add_theme_stylebox_override("normal", _power_style(color))
-		button.focus_mode = Control.FOCUS_NONE
 		powers_grid.add_child(button)
-
-
-func _power_style(color: Color) -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.075, 0.045, 0.98)
-	style.border_color = color
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 12.0
-	style.content_margin_top = 10.0
-	style.content_margin_right = 12.0
-	style.content_margin_bottom = 10.0
-	return style
+		button.present(info, counts[power_id], power_system.quality_name(power_id), color)
 
 
 func _item_button(item: LetterStats, slot_letter: String, is_slot: bool) -> Button:
 	var button := LetterInfoButton.new()
-	button.custom_minimum_size = Vector2(72, 70) if is_slot else Vector2(150, 88)
+	button.custom_minimum_size = Vector2(72, 78) if is_slot else Vector2(150, 94)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.add_theme_font_size_override("font_size", 15 if is_slot else 16)
 	if item == null:
-		button.text = "%s\nEmpty" % slot_letter.to_upper()
+		button.text = "%s\n—" % slot_letter.to_upper()
 		button.tooltip_text = "Empty %s equipment slot" % slot_letter.to_upper()
 		button.add_theme_stylebox_override("normal", _empty_style())
+		button.add_theme_stylebox_override("disabled", _empty_style())
+		button.add_theme_color_override("font_disabled_color", MenuStyle.MUTED)
 		return button
-	button.text = "%s\nLv%d %s" % [
-		item.letter.to_upper(), item.level, item.element_name_text()
-	]
 	button.set_letter_stats(item)
 	button.gui_input.connect(_on_item_gui_input.bind(button, item))
 	button.add_theme_color_override("font_color", TILE_THEME.letter_color)
 	button.add_theme_stylebox_override("normal", _item_style(item))
+	var hover := _item_style(item)
+	hover.bg_color = hover.bg_color.lightened(0.12)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	MenuStyle.letter_face(button, item, is_slot)
 	return button
 
 
 func _item_style(item: LetterStats) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = TILE_THEME.fill_for(item.element)
-	style.border_color = TILE_THEME.border_for(item.level)
-	style.set_border_width_all(5)
+	style.border_color = TILE_THEME.fill_for(item.element).lightened(0.35)
+	style.set_border_width_all(2)
 	style.set_corner_radius_all(8)
 	return style
 
 
 func _empty_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.11, 0.075, 0.045, 0.95)
-	style.border_color = Color(0.45, 0.32, 0.2, 1)
+	style.bg_color = Color("21180f")
+	style.border_color = Color("7e6744")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(8)
 	return style

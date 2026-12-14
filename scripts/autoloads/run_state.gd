@@ -22,6 +22,8 @@ var player_health: int = STARTING_HEALTH
 var gold: int = STARTING_GOLD
 var gold_earned_this_run: int = 0
 var run_score_recorded: bool = false
+var archive_run_id: String = ""
+var run_started_at: float = 0.0
 var run_mode: RunMode = RunMode.STORY
 var playtest_route: bool = false
 var has_unseen_inventory_items: bool = false
@@ -43,7 +45,7 @@ var tundra_intro_seen: bool = false
 var lore_room_completed: bool = false
 var fishing_tutorial_seen: bool = false
 
-# The ice-fishing choice can be made only once during a run.
+# One cast per fishing room (or per run when opened outside the route).
 var fishing_hole_chosen: int = -1
 var pending_route_activity: String = ""
 var pending_route_key: String = ""
@@ -90,6 +92,13 @@ var pending_victory_letter: LetterStats = null
 var recruitment_encounter: int = -1
 var recruitment_stock: Array[Dictionary] = []
 
+# The roster and one-time gift claims survive activities in this shop phase.
+# Single-guest fields remain aliases for callers that inspect the first visitor.
+var tavern_guest_phase: int = -1
+var tavern_guest_letter: LetterStats = null
+var tavern_guest_archive: Dictionary = {}
+var tavern_visitors: Array[Dictionary] = []
+
 # 1-based index of the next encounter; the last one is the boss.
 var encounter_index: int = 1
 
@@ -133,6 +142,8 @@ func start_new_run(mode: RunMode = RunMode.STORY) -> void:
 	gold = STARTING_GOLD
 	gold_earned_this_run = 0
 	run_score_recorded = false
+	archive_run_id = Crypto.new().generate_random_bytes(16).hex_encode()
+	run_started_at = Time.get_unix_time_from_system()
 	has_unseen_inventory_items = false
 	relics = []
 	key_items = []
@@ -171,6 +182,10 @@ func start_new_run(mode: RunMode = RunMode.STORY) -> void:
 	pending_victory_letter = null
 	recruitment_encounter = -1
 	recruitment_stock = []
+	tavern_guest_phase = -1
+	tavern_guest_letter = null
+	tavern_guest_archive = {}
+	tavern_visitors = []
 	encounter_index = 1
 	next_enemy_id = ""
 	pending_encounter_modifier.clear()
@@ -357,6 +372,24 @@ func clear_pending_victory() -> void:
 	pending_victory_gold = 0
 	pending_relic_choices = []
 	pending_victory_letter = null
+
+
+## Five stable visitors and their gift claims survive tavern activity changes.
+func tavern_visitors_for_shop() -> Array[Dictionary]:
+	var phase := 0
+	for completed: int in completed_encounters:
+		phase = maxi(phase, completed)
+	if tavern_guest_phase != phase or tavern_visitors.is_empty():
+		tavern_visitors = TavernVisitors.create_roster()
+		tavern_guest_phase = phase
+		tavern_guest_letter = tavern_visitors[0].stats
+		tavern_guest_archive = tavern_visitors[0].archived
+	return tavern_visitors
+
+
+## Compatibility for callers requesting the first visitor.
+func tavern_guest_for_shop() -> LetterStats:
+	return tavern_visitors_for_shop()[0].stats
 
 
 func combat_letters() -> Array[LetterStats]:
@@ -562,6 +595,7 @@ func finish_route_activity() -> void:
 	complete_current_route_node()
 	pending_route_activity = ""
 	pending_route_key = ""
+	pending_optional_encounter = ""
 	if route_nodes.has(route_current_key):
 		route_depth = mini(
 			int(route_nodes[route_current_key].column) + 2,
@@ -782,10 +816,25 @@ func activate_pending_route_node() -> bool:
 	var node: Dictionary = route_nodes[route_current_key]
 	route_depth = int(node.column) + 1
 	route_chosen_nodes[route_depth] = route_current_key
+	if not route_completed_keys.has(route_current_key):
+		_reset_route_activity_state(String(node.content_id))
 	if String(node.node_type) in ["normal_combat", "elite_combat", "boss"]:
 		next_enemy_id = String(node.content_id)
 	_refresh_route_states()
 	return true
+
+
+## These fields hold the active room's puzzle/claim state. Generated routes
+## can repeat an activity, so a new room must not inherit the previous one's
+## spent cast, settled reward, or partially completed puzzle. Graph completion
+## remains keyed by room and prevents revisiting rooms for another reward.
+func _reset_route_activity_state(activity_id: String) -> void:
+	optional_encounters.erase(activity_id)
+	optional_encounter_progress.erase(activity_id)
+	if activity_id == "ice_fishing":
+		fishing_hole_chosen = -1
+	elif activity_id == "lore_room":
+		lore_room_completed = false
 
 
 func complete_current_route_node() -> bool:
@@ -801,7 +850,9 @@ func current_route_node() -> Dictionary:
 
 
 func _route_key_is_active(route_key: String) -> bool:
-	return route_key.is_empty() or route_key == route_current_key
+	return route_key.is_empty() or (
+		route_key == route_current_key and not route_completed_keys.has(route_key)
+	)
 
 
 func _reachable_from(start_key: String) -> Dictionary:
@@ -873,10 +924,7 @@ func debug_jump_to_route_node(route_key: String, depth: int) -> bool:
 	var type: String = String(route_nodes[route_key].node_type)
 	if type not in ["normal_combat", "elite_combat", "boss"]:
 		var activity_id: String = route_activity_id(route_key)
-		optional_encounters.erase(activity_id)
-		optional_encounter_progress.erase(activity_id)
-		if activity_id == "ice_fishing":
-			fishing_hole_chosen = -1
+		_reset_route_activity_state(activity_id)
 	else:
 		next_enemy_id = String(route_nodes[route_key].content_id)
 	_refresh_route_states()
@@ -992,7 +1040,8 @@ func optional_encounter_available(id: String) -> bool:
 	return (
 		is_run_active and selected_biome == "tundra"
 		and route_depth > 1 and not is_boss_next()
-		and not completed_encounters.has(ENCOUNTERS_PER_RUN)
+		# is_boss_next() follows the generated graph. The legacy encounter
+		# count can be reached by regular fights before its final boss.
 		and (event_script.IDS.has(id) or id == "hangman")
 		and not optional_encounters.has(id)
 		and (pending_route_activity.is_empty() or pending_route_activity == id)

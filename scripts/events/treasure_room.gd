@@ -41,8 +41,11 @@ func _ready() -> void:
 	input.grab_focus()
 
 func _build_ui() -> void:
+	theme = Theme.new()
+	theme.default_font = MenuStyle.BODY
+	theme.default_font_size = 20
 	var backdrop := ColorRect.new()
-	backdrop.color = Color("100e1b")
+	backdrop.color = MenuStyle.INK
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	effects = Control.new()
@@ -86,6 +89,7 @@ func _build_ui() -> void:
 	message = _label("Choose a real adjective to open the coffer.", 18, Color("c9b99a"))
 	box.add_child(message)
 	submit = Button.new()
+	MenuStyle.action(submit)
 	submit.text = "OPEN THE COFFER"
 	submit.custom_minimum_size = Vector2(300, 42)
 	submit.pressed.connect(_submit_word)
@@ -168,32 +172,38 @@ func _play_reward_flash() -> void:
 	stage_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	reward_stage.add_child(stage_center)
+	var reward_board := PanelContainer.new()
+	reward_board.custom_minimum_size = Vector2(660, 370)
+	reward_board.add_theme_stylebox_override("panel", MenuStyle.frame(34))
+	reward_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_center.add_child(reward_board)
 	var stage_content := VBoxContainer.new()
 	stage_content.alignment = BoxContainer.ALIGNMENT_CENTER
 	stage_content.custom_minimum_size = Vector2(360, 190)
 	stage_content.add_theme_constant_override("separation", 16)
 	stage_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_center.add_child(stage_content)
+	reward_board.add_child(stage_content)
+	var title := _label("Treasures Uncovered", 40, MenuStyle.GOLD)
+	MenuStyle.heading(title, 40)
+	stage_content.add_child(title)
 	loot_row.reparent(stage_content)
 	loot_row.custom_minimum_size = Vector2(360, 108)
 	loot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	reward_prompt = _label("CLICK ANYWHERE TO CLAIM", 20, Color.WHITE)
-	reward_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	reward_prompt.position = Vector2(-180, -66)
-	reward_prompt.size = Vector2(360, 32)
+	reward_prompt = _label("Click anywhere to claim", 21, MenuStyle.GOLD)
+	reward_prompt.custom_minimum_size.y = 38
 	reward_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	reward_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
 	reward_prompt.add_theme_constant_override("outline_size", 5)
-	reward_stage.add_child(reward_prompt)
+	stage_content.add_child(reward_prompt)
 	var flash := TextureRect.new()
 	flash.texture = TREASURE_FLASH
 	flash.z_index = -1
 	flash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	flash.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	flash.set_anchors_preset(Control.PRESET_CENTER)
-	flash.position = Vector2(-190, -190)
-	flash.size = Vector2(380, 380)
-	flash.pivot_offset = Vector2(190, 190)
+	flash.position = Vector2(-420, -310)
+	flash.size = Vector2(840, 620)
+	flash.pivot_offset = Vector2(420, 310)
 	flash.scale = Vector2(0.35, 0.35)
 	flash.modulate = Color(1.0, 0.82, 0.74, 0.0)
 	reward_stage.add_child(flash)
@@ -274,7 +284,7 @@ func _claim_rewards() -> void:
 	await get_tree().create_timer(0.65).timeout
 	reward_phase = 2
 	reward_busy = false
-	reward_prompt.text = "CLICK ANYWHERE TO RETURN TO TAVERN"
+	reward_prompt.text = "Click anywhere to return to tavern"
 	reward_prompt.show()
 
 func _fly_tile_to_items(tile: LetterTile) -> void:
@@ -340,16 +350,5 @@ func _label(value: String, font_size: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	return label
 
-func _panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("292034")
-	style.border_color = Color("c39a45")
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(16)
-	style.shadow_color = Color("000000", 0.6)
-	style.shadow_size = 16
-	style.content_margin_left = 34.0
-	style.content_margin_right = 34.0
-	style.content_margin_top = 24.0
-	style.content_margin_bottom = 24.0
-	return style
+func _panel_style() -> StyleBoxTexture:
+	return MenuStyle.frame(26)

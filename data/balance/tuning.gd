@@ -11,6 +11,14 @@ const TUNDRA_STARTER_ENEMY: String = "frostfang_wolf"
 const TUNDRA_BOSS_ENEMY: String = "frost_wyrm"
 const LETTER_LEVELS_PER_USE: int = 1
 
+# TAVERN VISITORS
+const TAVERN_VISITOR_COUNT: int = 5
+const TAVERN_VISITOR_GOLD_MIN: int = 5
+const TAVERN_VISITOR_GOLD_MAX: int = 12
+const TAVERN_VISITOR_TILE_CHANCE: float = 0.5
+const TAVERN_VISITOR_LEVEL_LOSS: int = 1
+const TAVERN_VISITOR_HOLD_SECONDS: float = 0.5
+
 # RUN_STATE
 const RUN_STATE_STARTING_HEALTH: int = 50
 const RUN_STATE_STARTING_GOLD: int = 0
@@ -35,6 +43,18 @@ const DAMAGE_CALCULATOR_SEMANTIC_MULTIPLIER_MIN: float = 0.5
 const DAMAGE_CALCULATOR_SEMANTIC_MULTIPLIER_MAX: float = 2.0
 const DAMAGE_CALCULATOR_TOME_MULTIPLIER_BONUS: float = 0.12
 const DAMAGE_CALCULATOR_LANTERN_MULTIPLIER_BONUS: float = 0.08
+
+# Every element starts with its signature effect. Powers and talents add to
+# these values; damage-based effects also inherit tile level and potency.
+const ELEMENT_BASE_EFFECTS: Dictionary[String, float] = {
+	"fire_burn_ratio": 0.15,
+	"lightning_echo_chance": 0.10,
+	"lightning_echo_damage": 0.50,
+	"water_heal_ratio": 0.10,
+	"ice_retaliation_ratio": 0.10,
+	"nature_poison_ratio": 0.15,
+	"earth_guard_ratio": 0.15,
+}
 
 # ENEMY_FACTORY
 const ENEMY_FACTORY_BOSS_TIER: int = 4
@@ -189,28 +209,10 @@ const FISHING_MAX_LENGTH: int = 14
 # Forge recipe descriptions and outputs.
 const FORGE_RECIPES: Array[Dictionary] = [
 		{
-			"id": "perfect_copy",
-			"name": "Perfect Copy",
-			"description": "%d same letter · same level · same element" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · same element · +%d level" % FORGE_LEVEL_GAIN,
-		},
-		{
-			"id": "elemental_shuffle",
-			"name": "Elemental Shuffle",
-			"description": "%d same letter · same level · different elements" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · random element · +%d level" % FORGE_LEVEL_GAIN,
-		},
-		{
-			"id": "letter_shuffle",
-			"name": "Letter Shuffle",
-			"description": "%d different letters · same level · same element" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · same element · +%d level" % FORGE_LEVEL_GAIN,
-		},
-		{
-			"id": "wild_transmutation",
-			"name": "Wild Transmutation",
-			"description": "%d different letters · same level · different elements" % FORGE_INGREDIENT_COUNT,
-			"result": "Drawn letter · random element · +%d level" % FORGE_LEVEL_GAIN,
+			"id": "level_upgrade",
+			"name": "Upgrade",
+			"description": "%d tiles of the same level" % FORGE_INGREDIENT_COUNT,
+			"result": "Drawn letter · +%d level" % FORGE_LEVEL_GAIN,
 		},
 	]
 

@@ -21,6 +21,12 @@ live-reload system.
 | `traveler_rescue.gd` | Mad Libs selection, blank progression and story rendering |
 | `counter_scorer.gd`, `semantic_scorer.gd` | WordNet scoring rules and thresholds |
 
+Forging consumes three distinct owned tiles at the same level and grants one
+tile at that level plus `FORGE_LEVEL_GAIN`. Handwriting chooses its letter.
+Matching elements are preserved; two distinct input elements give an equal
+choice between those elements; three distinct input elements roll from all six.
+The UI highlights same-level candidates and does not expose a recipe list.
+
 The small encounter/scoring rule modules live here intentionally: their formulas
 and player-facing explanations are part of their balance. Update descriptions
 along with their associated values. UI layout, animation timings, dictionary

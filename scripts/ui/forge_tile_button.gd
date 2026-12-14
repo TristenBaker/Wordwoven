@@ -19,7 +19,9 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	return accepts_forge_drop and data is Dictionary and data.has("forge_item")
+	return accepts_forge_drop and forge_owner != null and not forge_owner.is_forging \
+		and data is Dictionary and data.get("forge_item") is LetterStats \
+		and forge_owner.forge_system.can_extend_rule(forge_owner.selected_items, data["forge_item"])
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:

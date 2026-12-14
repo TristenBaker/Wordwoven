@@ -46,7 +46,6 @@ func _ready() -> void:
 	primary.get_node("QuitButton").pressed.connect(_on_quit_pressed)
 	extras.get_node("AchievementsButton").pressed.connect(_show_achievements)
 	_connect_overlay("LeaderboardButton", "LeaderboardOverlay", LeaderboardOverlay.open_in)
-	_connect_overlay("PermanentUpgradesButton", "PermanentUpgradesOverlay", PermanentUpgradesOverlay.open_in)
 	_connect_overlay("CosmeticsButton", "CosmeticsOverlay", CosmeticsOverlay.open_in)
 	extras.get_node("BackButton").pressed.connect(_show_primary)
 	achievements_menu.closed.connect(_restore_menu)

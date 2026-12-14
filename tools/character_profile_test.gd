@@ -69,5 +69,3 @@ func _run() -> void:
 	tile.queue_free()
 	print("Character profile tests: %d failures" % failures)
 	get_tree().quit(1 if failures else 0)
-
-
