@@ -45,6 +45,6 @@ for difficulty to match the players progression\
 ● Have the ability to connect to friends list and look at their runs\
 Developer Contact Information\
 Kyle Thompson -\
-Brandon Liu -\
+Brandon Liu - emailbrandonwl@gmail.com
 Tristen Baker - tristen.r.baker@gmail.com\
 ZB Bishop - zbbtex@gmail.com
