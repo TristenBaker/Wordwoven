@@ -5,6 +5,10 @@ part of speech, counter the enemy's nature, and hear your exact
 words woven into the story of its defeat.
 Built with Godot 4.7 (standard build, pure GDScript).
 
+**[User Documentation — How to Play Word Woven](docs/User%20Documentation.md)**
+
+Start your first journey, cast words, and manage your letter party.
+
 Game balancing lives in [`data/balance/`](data/balance/README.md): tuning,
 enemy and power catalogs, word scoring, encounter rules, and rewards.
 
